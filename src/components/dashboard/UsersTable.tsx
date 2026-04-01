@@ -54,7 +54,7 @@ export default function UsersTable({
               <th className="px-4 py-3 font-medium">User type</th>
               <th className="px-4 py-3 font-medium">Gender</th>
               <th className="px-4 py-3 font-medium">Location</th>
-              <th className="px-4 py-3 font-medium">Educational level</th>
+              {/* <th className="px-4 py-3 font-medium">Educational level</th> */}
               <th className="px-4 py-3 font-medium">Date</th>
             </tr>
           </thead>
@@ -111,7 +111,7 @@ export default function UsersTable({
                   <td className="px-4 py-3">{row.userType}</td>
                   <td className="px-4 py-3">{row.gender}</td>
                   <td className="px-4 py-3">{row.location}</td>
-                  <td className="px-4 py-3">{row.education}</td>
+                  {/* <td className="px-4 py-3">{row.education}</td> */}
                   <td className="px-4 py-3 text-[#613d4e]">{row.date}</td>
                 </tr>
               ))

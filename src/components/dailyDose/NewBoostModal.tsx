@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import type { DailyDoseFormData } from '../../types/dailyDose'
 import { useDailyDose } from '../../context/DailyDoseContext'
+import { dailyDoseErrorMessage, uploadDailyDoseImage } from '../../api/dailyDoseApi'
+import { useImagePicker } from './useImagePicker'
 
 interface NewBoostModalProps {
   isOpen: boolean
@@ -10,7 +12,8 @@ interface NewBoostModalProps {
 export default function NewBoostModal({ isOpen, onClose }: NewBoostModalProps) {
   const { addDose, addMultipleDoses, getDoseByDate } = useDailyDose()
   const [showMore, setShowMore] = useState(false)
-  const [uploadedImage, setUploadedImage] = useState<string | null>(null)
+  const mainImage = useImagePicker()
+  const sidePanelImage = useImagePicker()
   const [formData, setFormData] = useState<DailyDoseFormData>({
     date: new Date().toISOString().split('T')[0],
     title: '',
@@ -23,11 +26,11 @@ export default function NewBoostModal({ isOpen, onClose }: NewBoostModalProps) {
     new Date().toISOString().split('T')[0]
   )
   
-  const [sideImage, setSideImage] = useState<string | null>(null)
-  
   const [sideDescription, setSideDescription] = useState('')
+  const [sideSaveError, setSideSaveError] = useState<string | null>(null)
 
   const handleClose = () => {
+    setSubmitting(false)
     setFormData({
       date: new Date().toISOString().split('T')[0],
       title: '',
@@ -35,20 +38,17 @@ export default function NewBoostModal({ isOpen, onClose }: NewBoostModalProps) {
     })
     setAdditionalDates([])
     setShowMore(false)
-    setUploadedImage(null)
+    mainImage.clear()
+    sidePanelImage.clear()
+    setSideSaveError(null)
     setErrors({})
     onClose()
   }
 
   const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0]
-    if (file) {
-      const reader = new FileReader()
-      reader.onloadend = () => {
-        setUploadedImage(reader.result as string)
-      }
-      reader.readAsDataURL(file)
-    }
+    const f = e.target.files?.[0]
+    if (f) mainImage.setFromFile(f)
+    e.target.value = ''
   }
 
   const handleDragOver = (e: React.DragEvent) => {
@@ -57,19 +57,18 @@ export default function NewBoostModal({ isOpen, onClose }: NewBoostModalProps) {
 
   const handleDrop = (e: React.DragEvent) => {
     e.preventDefault()
-    const file = e.dataTransfer.files[0]
-    if (file && file.type.startsWith('image/')) {
-      const reader = new FileReader()
-      reader.onloadend = () => {
-        setUploadedImage(reader.result as string)
-      }
-      reader.readAsDataURL(file)
-    }
+    const f = e.dataTransfer.files[0]
+    if (f?.type.startsWith('image/')) mainImage.setFromFile(f)
   }
+
+  const [submitting, setSubmitting] = useState(false)
 
   const validateForm = (): boolean => {
     const newErrors: Record<string, string> = {}
 
+    if (!formData.title.trim()) {
+      newErrors.title = 'Title is required'
+    }
     if (!formData.description.trim()) {
       newErrors.description = 'Description is required'
     }
@@ -83,24 +82,36 @@ export default function NewBoostModal({ isOpen, onClose }: NewBoostModalProps) {
     return Object.keys(newErrors).length === 0
   }
 
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
     if (!validateForm()) return
-
-    if (additionalDates.length > 0) {
-      const allDoses = [
-        { date: formData.date, title: formData.title, description: formData.description },
-        ...additionalDates.map((date) => ({
-          date,
-          title: formData.title,
-          description: formData.description,
-        })),
-      ]
-      addMultipleDoses(allDoses)
-    } else {
-      addDose(formData)
+    setSubmitting(true)
+    setErrors({})
+    try {
+      let imageUrl: string | undefined
+      if (mainImage.file) {
+        imageUrl = await uploadDailyDoseImage(mainImage.file)
+      }
+      const title = formData.title.trim()
+      if (additionalDates.length > 0) {
+        const allDoses: DailyDoseFormData[] = [
+          { date: formData.date, title, description: formData.description, imageUrl },
+          ...additionalDates.map((date) => ({
+            date,
+            title,
+            description: formData.description,
+            imageUrl,
+          })),
+        ]
+        await addMultipleDoses(allDoses)
+      } else {
+        await addDose({ date: formData.date, title, description: formData.description, imageUrl })
+      }
+      handleClose()
+    } catch (e) {
+      setErrors({ submit: dailyDoseErrorMessage(e) })
+    } finally {
+      setSubmitting(false)
     }
-
-    handleClose()
   }
 
   // const handleAddDate = () => {
@@ -166,9 +177,49 @@ export default function NewBoostModal({ isOpen, onClose }: NewBoostModalProps) {
             {/* Content */}
             <div className="p-5">
               <div className="space-y-4">
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div>
+                    <label htmlFor="dose-date" className="mb-1.5 block text-[13px] font-medium text-[#979797]">
+                      Scheduled date
+                    </label>
+                    <input
+                      id="dose-date"
+                      type="date"
+                      value={formData.date}
+                      onChange={(e) => {
+                        setFormData({ ...formData, date: e.target.value })
+                        if (errors.date) setErrors({ ...errors, date: '' })
+                      }}
+                      className={`h-10 w-full rounded-[8px] border px-3 text-[13px] ${
+                        errors.date ? 'border-red-500' : 'border-[#ebe7e9]'
+                      }`}
+                    />
+                    {errors.date && <p className="mt-1 text-[11px] text-red-500">{errors.date}</p>}
+                  </div>
+                  <div>
+                    <label htmlFor="dose-title" className="mb-1.5 block text-[13px] font-medium text-[#979797]">
+                      Title
+                    </label>
+                    <input
+                      id="dose-title"
+                      type="text"
+                      value={formData.title}
+                      onChange={(e) => {
+                        setFormData({ ...formData, title: e.target.value })
+                        if (errors.title) setErrors({ ...errors, title: '' })
+                      }}
+                      placeholder="Short headline for the notification"
+                      className={`h-10 w-full rounded-[8px] border px-3 text-[13px] ${
+                        errors.title ? 'border-red-500' : 'border-[#ebe7e9]'
+                      }`}
+                    />
+                    {errors.title && <p className="mt-1 text-[11px] text-red-500">{errors.title}</p>}
+                  </div>
+                </div>
+
                 {/* Image Upload Area */}
                 <div>
-                  {!uploadedImage ? (
+                  {!mainImage.preview ? (
                     <label
                       htmlFor="image-upload"
                       onDragOver={handleDragOver}
@@ -189,6 +240,9 @@ export default function NewBoostModal({ isOpen, onClose }: NewBoostModalProps) {
                             <span className="font-medium text-[#ef62a4]">Choose image/animation</span> to upload
                           </p>
                           <p className="mt-1 text-[11px] text-[#8a7c82]">Recommend: 10:m by 10:m</p>
+                          <p className="mt-1 text-[10px] text-[#ac9ba3]">
+                            JPEG, PNG, WebP, or GIF up to 5 MB. Uploaded to S3 when you save.
+                          </p>
                         </div>
                       </div>
                       <input
@@ -202,7 +256,7 @@ export default function NewBoostModal({ isOpen, onClose }: NewBoostModalProps) {
                   ) : (
                     <div className="relative flex items-center gap-4 rounded-[8px] border border-[#ebe7e9] p-4">
                       <div className="h-[100px] w-[100px] shrink-0 overflow-hidden rounded-[8px] bg-linear-to-br from-[#ef62a4] to-[#fc298c]">
-                        <img src={uploadedImage} alt="Upload preview" className="h-full w-full object-cover" />
+                        <img src={mainImage.preview} alt="Upload preview" className="h-full w-full object-cover" />
                       </div>
                       <button
                         type="button"
@@ -268,6 +322,9 @@ export default function NewBoostModal({ isOpen, onClose }: NewBoostModalProps) {
                   {errors.description && (
                     <p className="mt-1 text-[11px] text-red-500">{errors.description}</p>
                   )}
+                  {errors.submit && (
+                    <p className="mt-2 text-[11px] text-red-600">{errors.submit}</p>
+                  )}
                 </div>
               </div>
             </div>
@@ -280,16 +337,18 @@ export default function NewBoostModal({ isOpen, onClose }: NewBoostModalProps) {
                 <button
                   type="button"
                   onClick={handleClose}
-                  className="rounded-[8px] bg-white px-4 py-1.5 text-[12px] font-medium text-[#220814] hover:bg-[#fafafa] border border-[#8A7C82]"
+                  disabled={submitting}
+                  className="rounded-[8px] bg-white px-4 py-1.5 text-[12px] font-medium text-[#220814] hover:bg-[#fafafa] border border-[#8A7C82] disabled:opacity-50"
                 >
                   Discard
                 </button>
                 <button
                   type="button"
-                  onClick={handleSubmit}
-                  className="rounded-[8px] bg-linear-to-br from-[#ef62a4] to-[#fc298c] px-4 py-1.5 text-[12px] font-medium text-white hover:opacity-90 border border-[#8A7C82]"
+                  onClick={() => void handleSubmit()}
+                  disabled={submitting}
+                  className="rounded-[8px] bg-linear-to-br from-[#ef62a4] to-[#fc298c] px-4 py-1.5 text-[12px] font-medium text-white hover:opacity-90 border border-[#8A7C82] disabled:opacity-50"
                 >
-                  Save
+                  {submitting ? 'Saving…' : 'Save'}
                 </button>
               </div>
 
@@ -352,7 +411,7 @@ export default function NewBoostModal({ isOpen, onClose }: NewBoostModalProps) {
 
       {/* Image Upload */}
       <div>
-        {!sideImage ? (
+        {!sidePanelImage.preview ? (
           <label className="flex h-[120px] cursor-pointer items-center justify-center rounded-[8px] border-2 border-dashed border-[#ebe7e9] bg-[#fafafa] hover:border-[#ef62a4]">
             <span className="text-[12px] text-[#8a7c82]">
               Upload Image
@@ -362,23 +421,22 @@ export default function NewBoostModal({ isOpen, onClose }: NewBoostModalProps) {
               accept="image/*"
               className="hidden"
               onChange={(e) => {
-                const file = e.target.files?.[0]
-                if (!file) return
-                const reader = new FileReader()
-                reader.onloadend = () =>
-                  setSideImage(reader.result as string)
-                reader.readAsDataURL(file)
+                const f = e.target.files?.[0]
+                if (f) sidePanelImage.setFromFile(f)
+                e.target.value = ''
               }}
             />
           </label>
         ) : (
           <div className="relative">
             <img
-              src={sideImage}
+              src={sidePanelImage.preview}
+              alt=""
               className="h-[120px] w-full rounded-[8px] object-cover"
             />
             <button
-              onClick={() => setSideImage(null)}
+              type="button"
+              onClick={() => sidePanelImage.clear()}
               className="absolute right-2 top-2 rounded-full bg-white px-2 text-xs"
             >
               ✕
@@ -401,20 +459,31 @@ export default function NewBoostModal({ isOpen, onClose }: NewBoostModalProps) {
       </div>
 
       {/* Save Button */}
+      {sideSaveError && (
+        <p className="text-[11px] text-red-600">{sideSaveError}</p>
+      )}
       <button
         type="button"
-        onClick={() => {
+        onClick={async () => {
           if (!sideDescription.trim()) return
-
-          addDose({
-            date: sideDate,
-            title: '',
-            description: sideDescription,
-          })
-
-          setSideDescription('')
-          setSideImage(null)
-          setShowMore(false)
+          setSideSaveError(null)
+          try {
+            let imageUrl: string | undefined
+            if (sidePanelImage.file) {
+              imageUrl = await uploadDailyDoseImage(sidePanelImage.file)
+            }
+            await addDose({
+              date: sideDate,
+              title: 'Daily Boost',
+              description: sideDescription,
+              imageUrl,
+            })
+            setSideDescription('')
+            sidePanelImage.clear()
+            setShowMore(false)
+          } catch (e) {
+            setSideSaveError(dailyDoseErrorMessage(e))
+          }
         }}
         className="w-full rounded-[8px] bg-linear-to-br from-[#ef62a4] to-[#fc298c] py-2 text-[13px] font-medium text-white hover:opacity-90"
       >

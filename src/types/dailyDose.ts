@@ -17,6 +17,8 @@ export interface DailyDoseFormData {
   date: string
   title: string
   description: string
+  /** Stored https URL (e.g. from S3 after upload). */
+  imageUrl?: string
 }
 
 export interface MonthYear {

@@ -1,8 +1,30 @@
 import { useState, type PropsWithChildren } from 'react'
+import { Navigate, useLocation } from 'react-router-dom'
+import { useAuth } from '../../context/AuthContext'
+import {
+  canAccessRoute,
+  getFirstAccessibleSectionPath,
+} from '../../utils/adminPermissions'
 import Sidebar from './Sidebar'
 import TopNavbar from './TopNavbar'
 import NotificationPanel from './NotificationPanel'
 import type { NotificationItem } from './NotificationPanel'
+
+function RequireRouteAccess({ children }: PropsWithChildren) {
+  const { currentAdmin } = useAuth()
+  const location = useLocation()
+
+  if (!currentAdmin) {
+    return <>{children}</>
+  }
+
+  if (canAccessRoute(currentAdmin, location.pathname)) {
+    return <>{children}</>
+  }
+
+  const fallback = getFirstAccessibleSectionPath(currentAdmin) ?? '/settings'
+  return <Navigate to={fallback} replace />
+}
 
 /* Sample initial unread count — keep in sync with NotificationPanel's SAMPLE_NOTIFICATIONS */
 const INITIAL_UNREAD = 3
@@ -48,7 +70,9 @@ export default function AdminLayout({ children }: PropsWithChildren) {
             onNotifClick={() => setIsNotifOpen(true)}
             unreadCount={unreadCount}
           />
-          <main className="flex-1 bg-white p-4 md:p-6">{children}</main>
+          <main className="flex-1 bg-white p-4 md:p-6">
+            <RequireRouteAccess>{children}</RequireRouteAccess>
+          </main>
         </div>
       </div>
 

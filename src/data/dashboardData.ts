@@ -21,6 +21,18 @@ export const recentUpdates: RecentUpdateData[] = [
     description: "Go on and rock it - you're awesome!",
     timeAgo: '2hr. ago',
   },
+  {
+    id: 4,
+    title: 'Your Daily boost',
+    description: "Go on and rock it - you're awesome!",
+    timeAgo: '2hr. ago',
+  },
+  {
+    id: 5,
+    title: 'Your Daily boost',
+    description: "Go on and rock it - you're awesome!",
+    timeAgo: '2hr. ago',
+  },
 ]
 
 export const engagementSeries = [450, 450, 720, 470, 600, 120, 760, 520, 570, 430, 610, 380]

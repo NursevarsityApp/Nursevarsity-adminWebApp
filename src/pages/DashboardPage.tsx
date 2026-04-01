@@ -1,6 +1,5 @@
 import { useMemo, useState, useEffect } from 'react'
 import AdminsCard from '../components/dashboard/AdminsCard'
-import EngagementChart from '../components/dashboard/EngagementChart'
 import RecentUpdatesPanel from '../components/dashboard/RecentUpdatesPanel'
 import StatCard, { StatCardSkeleton } from '../components/dashboard/StatCard'
 import UsersTable from '../components/dashboard/UsersTable'
@@ -9,7 +8,7 @@ import { fetchUsers } from '../api/usersApi'
 import { useAuth } from '../context/AuthContext'
 import { useAdmins } from '../context/AdminContext'
 import { mapUser, useUsers } from '../context/UsersContext'
-import { engagementSeries, recentUpdates } from '../data/dashboardData'
+import {recentUpdates } from '../data/dashboardData'
 import { aggregateAdminStatsForDashboard } from '../utils/dashboardAdminStats'
 import { buildDashboardStatCards } from '../utils/dashboardStatCards'
 import {
@@ -19,6 +18,8 @@ import {
 } from '../utils/dashboardGreeting'
 import { userRecordToDashboardRow } from '../utils/dashboardUserRows'
 import type { UserRowData } from '../types/dashboard'
+import DailyDoseCard from '../components/dashboard/DailyDoseCard'
+import { formatLocalDateKey } from '../utils/localCalendarDate'
 
 const RECENT_USERS_LIMIT = 10
 
@@ -34,7 +35,7 @@ export default function DashboardPage() {
 
   const [todayWire, setTodayWire] = useState(() => {
     const n = new Date()
-    return { label: formatDashboardLongDate(n), iso: n.toISOString().slice(0, 10) }
+    return { label: formatDashboardLongDate(n), iso: formatLocalDateKey(n) }
   })
 
   const adminStatsLive = useMemo(
@@ -50,7 +51,7 @@ export default function DashboardPage() {
   useEffect(() => {
     const tick = () => {
       const n = new Date()
-      setTodayWire({ label: formatDashboardLongDate(n), iso: n.toISOString().slice(0, 10) })
+      setTodayWire({ label: formatDashboardLongDate(n), iso: formatLocalDateKey(n) })
     }
     tick()
     const id = window.setInterval(tick, 60_000)
@@ -128,7 +129,8 @@ export default function DashboardPage() {
       <section className="grid grid-cols-1 gap-2 xl:grid-cols-[2fr_1fr]">
         <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
           <AdminsCard admins={adminStatsLive} isLoading={adminsLoading} />
-          <EngagementChart values={engagementSeries} />
+          {/* <EngagementChart values={engagementSeries} /> */}
+          <DailyDoseCard />
         </div>
         <RecentUpdatesPanel updates={recentUpdates} />
       </section>

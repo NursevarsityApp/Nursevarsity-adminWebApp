@@ -21,6 +21,8 @@ const QuestionBankEditPage    = lazy(() => import('../pages/QuestionBankEditPage
 const AdminsPage              = lazy(() => import('../pages/AdminsPage'))
 const SupportPage             = lazy(() => import('../pages/SupportPage'))
 const LoginPage               = lazy(() => import('../pages/LoginPage'))
+const ForgotPasswordPage      = lazy(() => import('../pages/ForgotPasswordPage'))
+const ResetPasswordPage       = lazy(() => import('../pages/ResetPasswordPage'))
 const SettingsPage            = lazy(() => import('../pages/SettingsPage'))
 const UsersPage               = lazy(() => import('../pages/UsersPage'))
 
@@ -75,6 +77,12 @@ export default function AppRouter() {
       <Route path="/" element={<Navigate to="/login" replace />} />
       <Route path="/login" element={
         <Suspense fallback={<PageLoader />}><LoginPage /></Suspense>
+      } />
+      <Route path="/forgot-password" element={
+        <Suspense fallback={<PageLoader />}><ForgotPasswordPage /></Suspense>
+      } />
+      <Route path="/reset-password" element={
+        <Suspense fallback={<PageLoader />}><ResetPasswordPage /></Suspense>
       } />
 
       <Route path="/dashboard" element={<ProtectedLayout><DashboardPage /></ProtectedLayout>} />

@@ -20,7 +20,7 @@ interface AuthContextType {
   currentAdmin: Admin | null
   isAuthenticated: boolean
   isLoading: boolean
-  login: (email: string, password: string) => Promise<void>
+  login: (email: string, password: string) => Promise<Admin>
   logout: () => Promise<void>
   updateCurrentAdmin: (admin: Admin) => void
 }
@@ -69,11 +69,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener('auth:expired', handleExpired)
   }, [navigate])
 
-  const login = async (email: string, password: string) => {
+  const login = async (email: string, password: string): Promise<Admin> => {
     const res = await loginAdmin(email, password)
     setTokens(res.token, res.refreshToken)
     localStorage.setItem('adminUser', JSON.stringify(res.admin))
     setCurrentAdmin(res.admin)
+    return res.admin
   }
 
   const logout = async () => {

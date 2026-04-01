@@ -2,6 +2,8 @@ import { useState, useEffect } from 'react'
 import Modal from '../common/Modal'
 import type { DailyDose, DailyDoseFormData } from '../../types/dailyDose'
 import { useDailyDose } from '../../context/DailyDoseContext'
+import { dailyDoseErrorMessage, uploadDailyDoseImage } from '../../api/dailyDoseApi'
+import { useImagePicker } from './useImagePicker'
 
 interface EditBoostModalProps {
   isOpen: boolean
@@ -17,6 +19,8 @@ export default function EditBoostModal({ isOpen, onClose, dose }: EditBoostModal
     description: '',
   })
   const [errors, setErrors] = useState<Record<string, string>>({})
+  const [submitting, setSubmitting] = useState(false)
+  const replacementImage = useImagePicker()
 
   useEffect(() => {
     if (dose) {
@@ -28,7 +32,14 @@ export default function EditBoostModal({ isOpen, onClose, dose }: EditBoostModal
     }
   }, [dose])
 
+  useEffect(() => {
+    replacementImage.clear()
+    // Only reset when switching which dose is being edited
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dose?.id])
+
   const handleClose = () => {
+    replacementImage.clear()
     setErrors({})
     onClose()
   }
@@ -57,13 +68,32 @@ export default function EditBoostModal({ isOpen, onClose, dose }: EditBoostModal
     return Object.keys(newErrors).length === 0
   }
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
 
     if (!dose || !validateForm()) return
 
-    updateDose(dose.id, formData)
-    handleClose()
+    setSubmitting(true)
+    setErrors((prev) => {
+      const next = { ...prev }
+      delete next.submit
+      return next
+    })
+    try {
+      let imageUrl = dose.imageUrl
+      if (replacementImage.file) {
+        imageUrl = await uploadDailyDoseImage(replacementImage.file)
+      }
+      await updateDose(dose.id, {
+        ...formData,
+        imageUrl,
+      })
+      handleClose()
+    } catch (err) {
+      setErrors((prev) => ({ ...prev, submit: dailyDoseErrorMessage(err) }))
+    } finally {
+      setSubmitting(false)
+    }
   }
 
   const handleFieldChange = (field: keyof DailyDoseFormData, value: string) => {
@@ -123,6 +153,46 @@ export default function EditBoostModal({ isOpen, onClose, dose }: EditBoostModal
           </div>
 
           <div>
+            <span className="mb-1.5 block text-[13px] font-medium text-[#220814]">Image</span>
+            <div className="flex flex-wrap items-start gap-3">
+              <div className="h-[100px] w-[100px] shrink-0 overflow-hidden rounded-[8px] border border-[#ebe7e9] bg-[#fafafa]">
+                {(replacementImage.preview || dose.imageUrl) && (
+                  <img
+                    src={replacementImage.preview || dose.imageUrl}
+                    alt=""
+                    className="h-full w-full object-cover"
+                  />
+                )}
+              </div>
+              <div className="flex flex-col gap-2">
+                <label className="cursor-pointer text-[13px] font-medium text-[#ef62a4] hover:text-[#d94d8f]">
+                  Replace image
+                  <input
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={(e) => {
+                      const f = e.target.files?.[0]
+                      if (f) replacementImage.setFromFile(f)
+                      e.target.value = ''
+                    }}
+                  />
+                </label>
+                {replacementImage.preview && (
+                  <button
+                    type="button"
+                    onClick={() => replacementImage.clear()}
+                    className="text-left text-[12px] text-[#8a7c82] hover:text-[#220814]"
+                  >
+                    Keep existing image
+                  </button>
+                )}
+                <p className="text-[11px] text-[#ac9ba3]">JPEG, PNG, WebP, or GIF, max 5 MB. Uploads to S3 on save.</p>
+              </div>
+            </div>
+          </div>
+
+          <div>
             <label htmlFor="edit-description" className="mb-1.5 block text-[13px] font-medium text-[#220814]">
               Description <span className="text-[#ef62a4]">*</span>
             </label>
@@ -137,6 +207,7 @@ export default function EditBoostModal({ isOpen, onClose, dose }: EditBoostModal
               } bg-white px-3 py-2 text-[13px] text-[#220814] placeholder:text-[#ac9ba3] focus:outline-none focus:ring-1 focus:ring-[#ef62a4]`}
             />
             {errors.description && <p className="mt-1 text-[11px] text-red-500">{errors.description}</p>}
+            {errors.submit && <p className="mt-2 text-[11px] text-red-600">{errors.submit}</p>}
           </div>
         </div>
 
@@ -144,15 +215,17 @@ export default function EditBoostModal({ isOpen, onClose, dose }: EditBoostModal
           <button
             type="button"
             onClick={handleClose}
-            className="rounded-[8px] border border-[#e0dade] bg-white px-4 py-2 text-[13px] font-medium text-[#220814] hover:bg-[#f5f0f3]"
+            disabled={submitting}
+            className="rounded-[8px] border border-[#e0dade] bg-white px-4 py-2 text-[13px] font-medium text-[#220814] hover:bg-[#f5f0f3] disabled:opacity-50"
           >
             Cancel
           </button>
           <button
             type="submit"
-            className="rounded-[8px] bg-[#ef62a4] px-4 py-2 text-[13px] font-medium text-white hover:bg-[#d94d8f]"
+            disabled={submitting}
+            className="rounded-[8px] bg-[#ef62a4] px-4 py-2 text-[13px] font-medium text-white hover:bg-[#d94d8f] disabled:opacity-50"
           >
-            Update
+            {submitting ? 'Saving…' : 'Update'}
           </button>
         </div>
       </form>

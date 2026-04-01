@@ -6,7 +6,7 @@ type RecentUpdatesPanelProps = {
 
 export default function RecentUpdatesPanel({ updates }: RecentUpdatesPanelProps) {
   return (
-    <section className="rounded-xl border border-[#ebe7e9] bg-white">
+    <section className="rounded-xl border border-[#ebe7e9] bg-white h-[250px] overflow-y-auto">
   
       <div className="bg-[#FAFAFA] flex items-center justify-between px-3 py-2 rounded-t-xl">
           <h3 className="text-[12px] font-semibold text-[#220814]">Recent Updates</h3>

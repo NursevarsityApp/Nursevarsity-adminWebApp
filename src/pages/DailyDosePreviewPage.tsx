@@ -23,7 +23,7 @@ const MONTH_NAMES = [
 
 export default function DailyDosePreviewPage() {
   const navigate = useNavigate()
-  const { getDosesForMonth, selectedMonth, selectedYear, setSelectedMonth } = useDailyDose()
+  const { getDosesForMonth, selectedMonth, selectedYear, setSelectedMonth, loadError, refreshDoses } = useDailyDose()
   const [editingDose, setEditingDose] = useState<DailyDose | null>(null)
   const [isNewBoostOpen, setIsNewBoostOpen] = useState(false)
   const [showMonthDropdown, setShowMonthDropdown] = useState(false)
@@ -41,6 +41,14 @@ export default function DailyDosePreviewPage() {
 
   return (
     <div className="min-h-screen space-y-6">
+      {loadError && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-[8px] border border-red-200 bg-red-50 px-4 py-3 text-[13px] text-red-800">
+          <span>{loadError}</span>
+          <button type="button" onClick={() => void refreshDoses()} className="font-medium text-[#ef62a4] hover:underline">
+            Retry
+          </button>
+        </div>
+      )}
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center md:justify-between">
         <div className="flex items-center justify-between md:justify-start gap-3">
@@ -122,20 +130,6 @@ export default function DailyDosePreviewPage() {
             )}
           </div>
 
-          {/* Date Display */}
-          <div className="flex h-[32px] items-center gap-2 rounded-[8px] border border-[#ebe7e9] bg-white px-3 text-[13px] text-[#220814]">
-            <span>Thursday, August 22, 2024</span>
-            <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-              <path
-                d="M4 6L8 10L12 6"
-                stroke="currentColor"
-                strokeWidth="1.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
-          </div>
-
           {/* New Boost Button */}
           <button
   type="button"
@@ -175,7 +169,7 @@ export default function DailyDosePreviewPage() {
                 </div>
 
                 {/* Image */}
-                <div className="h-[80px] w-[80px] shrink-0 overflow-hidden rounded-[12px] bg-gradient-to-br from-[#ef62a4] to-[#fc298c]">
+                <div className="h-[80px] w-[80px] shrink-0 overflow-hidden rounded-[12px] bg-linear-to-br from-[#ef62a4] to-[#fc298c]">
                   {dose.imageUrl ? (
                     <img
                       src={dose.imageUrl}

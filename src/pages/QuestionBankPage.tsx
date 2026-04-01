@@ -7,8 +7,9 @@ import { QUESTION_TYPE_CHIPS, EXAM_TYPE_LABELS } from '../types/questionBank'
 import type { ExamQuestionType } from '../types/examQuestion'
 import filterIcon from '../assets/icons/filter.svg'
 import alertIcon from '../assets/icons/alert.svg'
+import QuestionBankBulkUpload from '../components/questionBank/QuestionBankBulkUpload'
 
-type ViewMode = 'dashboard' | 'select-course' | 'select-module' | 'questions'
+type ViewMode = 'dashboard' | 'select-course' | 'select-module' | 'questions' | 'bulk-upload'
 type CategoryKey = 'All Questions' | 'Module Mastery' | 'Course Complete' | 'NCLEX Ready'
 
 const PAGE_SIZE = 40
@@ -362,6 +363,34 @@ export default function QuestionBankPage() {
     }
     navigate(`/question-bank/q/new?${q.toString()}`)
   }
+
+  const bulkUploadContext = (): {
+    program: QuestionProgram
+    courseId?: string
+    moduleId?: string
+    title: string
+  } | null => {
+    if (category === 'All Questions') return null
+    if (category === 'NCLEX Ready') return { program: 'NCLEX_READY', title: 'NCLEX Ready' }
+    if (category === 'Course Complete' && selectedCourse) {
+      return {
+        program: 'COURSE_COMPLETE',
+        courseId: selectedCourse.courseId,
+        title: selectedCourse.name,
+      }
+    }
+    if (category === 'Module Mastery' && selectedCourse && selectedModule) {
+      return {
+        program: 'MODULE_MASTERY',
+        courseId: selectedCourse.courseId,
+        moduleId: selectedModule.moduleId,
+        title: `${selectedCourse.name} · ${selectedModule.name}`,
+      }
+    }
+    return null
+  }
+
+  const canOpenBulkUpload = bulkUploadContext() !== null
 
   const goNclexQuestions = () => {
     setCategory('NCLEX Ready')
@@ -994,6 +1023,38 @@ export default function QuestionBankPage() {
     )
   }
 
+  /* ── Bulk JSON upload ── */
+  if (viewMode === 'bulk-upload') {
+    const ctx = bulkUploadContext()
+    if (!ctx) {
+      return (
+        <div className="space-y-4 p-2">
+          <p className="text-[13px] text-[#8a7c82]">Choose a course (and module if needed) before bulk upload.</p>
+          <button
+            type="button"
+            onClick={() => setViewMode('questions')}
+            className="rounded-[8px] border border-[#ebe7e9] bg-white px-4 py-2 text-[13px] text-[#220814]"
+          >
+            Back to questions
+          </button>
+        </div>
+      )
+    }
+    return (
+      <QuestionBankBulkUpload
+        program={ctx.program}
+        courseId={ctx.courseId}
+        moduleId={ctx.moduleId}
+        contextTitle={ctx.title}
+        onBack={() => setViewMode('questions')}
+        onSuccess={async () => {
+          await refreshStats()
+          void fetchQuestions(null)
+        }}
+      />
+    )
+  }
+
   /* ── Questions view ── */
   return (
     <div className="space-y-4">
@@ -1061,22 +1122,32 @@ export default function QuestionBankPage() {
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {category !== 'All Questions' && (
-            <button
-              type="button"
-              onClick={openCreateQuestion}
-              disabled={
-                category === 'Module Mastery'
-                  ? !selectedCourse || !selectedModule
-                  : category === 'Course Complete'
-                    ? !selectedCourse
-                    : category === 'NCLEX Ready'
-                      ? false
-                      : true
-              }
-              className="rounded-[8px] bg-linear-to-br from-[#ef62a4] to-[#fc298c] px-4 py-2 text-[12px] font-medium text-white disabled:opacity-40"
-            >
-              + Add question
-            </button>
+            <>
+              <button
+                type="button"
+                onClick={openCreateQuestion}
+                disabled={
+                  category === 'Module Mastery'
+                    ? !selectedCourse || !selectedModule
+                    : category === 'Course Complete'
+                      ? !selectedCourse
+                      : category === 'NCLEX Ready'
+                        ? false
+                        : true
+                }
+                className="rounded-[8px] bg-linear-to-br from-[#ef62a4] to-[#fc298c] px-4 py-2 text-[12px] font-medium text-white disabled:opacity-40"
+              >
+                + Add question
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode('bulk-upload')}
+                disabled={!canOpenBulkUpload}
+                className="rounded-[8px] border border-[#ebe7e9] bg-white px-4 py-2 text-[12px] font-medium text-[#220814] hover:bg-[#fafafa] disabled:opacity-40"
+              >
+                Bulk upload (JSON)
+              </button>
+            </>
           )}
           <span className="text-[13px] text-[#8a7c82]">
             {listLoading ? 'Loading…' : questions.length ? `${startIdx}–${endIdx}` : '0'}

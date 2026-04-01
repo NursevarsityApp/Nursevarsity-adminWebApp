@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 import type { AdminStatData } from '../../types/dashboard'
-import DailyDoseCard from './DailyDoseCard'
+// import DailyDoseCard from './DailyDoseCard'
 
 type AdminsCardProps = {
   admins: AdminStatData[]
@@ -29,7 +29,7 @@ export default function AdminsCard({ admins, isLoading }: AdminsCardProps) {
   const skeletonCols = admins.length > 0 ? admins.length : 3
 
   return (
-    <div className="flex flex-col gap-2">
+    // <div className="flex flex-col gap-2">
       <section className="rounded-xl border border-[#ebe7e9] bg-white">
         <div className="bg-[#FAFAFA] flex items-center justify-between px-3 py-2 rounded-t-xl">
           <h3 className="text-[12px] font-semibold text-[#220814]">Admins</h3>
@@ -64,9 +64,9 @@ export default function AdminsCard({ admins, isLoading }: AdminsCardProps) {
           </div>
         )}
       </section>
-      <section>
-        <DailyDoseCard />
-      </section>
-    </div>
+    //   <section>
+    //     <DailyDoseCard />
+    //   </section> 
+    // </div>
   )
 }

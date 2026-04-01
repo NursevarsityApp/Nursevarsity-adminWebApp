@@ -1,5 +1,4 @@
-import axios from 'axios'
-import { getToken } from './adminApi'
+import { createAuthenticatedApiClient } from './adminApi'
 import type {
   QBQuestionFull,
   QBQuestionListItem,
@@ -11,15 +10,9 @@ import type {
 
 type CourseProgram = Extract<QuestionProgram, 'MODULE_MASTERY' | 'COURSE_COMPLETE'>
 
-const BASE = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:3000'
+const BASE = import.meta.env.VITE_API_BASE_URL ?? 'https://api.nursevarsity.com'
 
-const client = axios.create({ baseURL: `${BASE}/questionBank` })
-
-client.interceptors.request.use((cfg) => {
-  const token = getToken()
-  if (token) cfg.headers.Authorization = `Bearer ${token}`
-  return cfg
-})
+const client = createAuthenticatedApiClient(`${BASE}/questionBank`)
 
 function errMsg(e: unknown): string {
   const x = e as { response?: { data?: { error?: string; message?: string } }; message?: string }
@@ -121,6 +114,27 @@ export async function listQuestionsGlobal(
 export async function getQuestion(questionId: string): Promise<QBQuestionFull> {
   const { data } = await client.get<{ success: boolean; question: QBQuestionFull }>(`/admin/questions/${questionId}`)
   return data.question
+}
+
+export interface BulkCreateQuestionsResult {
+  success: boolean
+  createdCount: number
+  failedCount: number
+  created: { index: number; questionId: string }[]
+  failed: { index: number; error: string }[]
+  error?: string
+}
+
+/** Up to 500 questions per request; each object matches POST /admin/questions body fields (program/courseId/moduleId optional if provided at top level). */
+export async function bulkCreateQuestions(payload: {
+  program: QuestionProgram
+  courseId?: string
+  moduleId?: string
+  questions: Record<string, unknown>[]
+  defaultExamQuestionType?: string
+}): Promise<BulkCreateQuestionsResult> {
+  const { data } = await client.post<BulkCreateQuestionsResult>('/admin/questions/bulk', payload)
+  return data
 }
 
 export async function createQuestion(payload: {

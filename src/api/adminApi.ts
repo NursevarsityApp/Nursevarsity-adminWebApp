@@ -1,7 +1,12 @@
-import axios, { type AxiosInstance, type AxiosError } from 'axios'
+import axios, {
+  type AxiosInstance,
+  type AxiosError,
+  type InternalAxiosRequestConfig,
+} from 'axios'
 import type { Admin, AdminPermissions, AdminRole } from '../types/admin'
+import { EMPTY_PERMISSIONS } from '../utils/adminPermissions'
 
-const BASE = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:3000'
+const BASE = import.meta.env.VITE_API_BASE_URL ?? 'https://api.nursevarsity.com'
 
 /* ── token helpers ── */
 export function getToken(): string | null {
@@ -22,9 +27,12 @@ export function clearTokens() {
 
 /* The backend stores `adminId`; frontend Admin type uses `id`. */
 function mapAdmin(raw: Record<string, unknown>): Admin {
+  const base = raw as unknown as Admin
+  const perms = raw.permissions as Partial<AdminPermissions> | undefined
   return {
-    ...(raw as unknown as Admin),
+    ...base,
     id: (raw.adminId as string) ?? (raw.id as string),
+    permissions: { ...EMPTY_PERMISSIONS, ...perms },
   }
 }
 
@@ -48,76 +56,118 @@ const publicClient: AxiosInstance = axios.create({
 })
 
 /* ─────────────────────────────────────────
-   Authenticated client
-   Attaches Bearer token; handles 401 with
-   token-refresh + auth:expired event (no page reload).
+   Shared access-token refresh (all admin API clients)
+   One in-flight refresh; concurrent 401s wait then retry with new token from localStorage.
 ───────────────────────────────────────── */
-const authClient: AxiosInstance = axios.create({
-  baseURL: BASE,
-  headers: { 'Content-Type': 'application/json' },
-})
 
-/* Request interceptor — inject current token */
-authClient.interceptors.request.use((config) => {
-  const token = getToken()
-  if (token) config.headers['Authorization'] = `Bearer ${token}`
-  return config
-})
-
-/* Response interceptor — handle 401 */
 let isRefreshing = false
-let refreshQueue: Array<(token: string) => void> = []
+/** Wait for refresh: `null` = success (retry); Error = refresh failed */
+type RefreshWaiter = (err: Error | null) => void
+let refreshWaiters: RefreshWaiter[] = []
 
-authClient.interceptors.response.use(
-  (res) => res,
-  async (error: AxiosError) => {
-    const original = error.config as typeof error.config & { _retry?: boolean }
+function subscribeRefresh(cb: RefreshWaiter) {
+  refreshWaiters.push(cb)
+}
 
-    if (error.response?.status === 401 && !original._retry) {
-      original._retry = true
+function resolveRefreshWaiters() {
+  refreshWaiters.forEach((cb) => cb(null))
+  refreshWaiters = []
+}
 
-      if (isRefreshing) {
-        /* Wait for the in-flight refresh to finish */
-        return new Promise((resolve, reject) => {
-          refreshQueue.push((newToken) => {
-            original.headers!['Authorization'] = `Bearer ${newToken}`
-            resolve(authClient(original))
-          })
-          refreshQueue.push(() => reject(error))
-        })
-      }
+function rejectRefreshWaiters(err: Error) {
+  refreshWaiters.forEach((cb) => cb(err))
+  refreshWaiters = []
+}
 
+async function refreshAccessToken(): Promise<void> {
+  const refreshToken = getRefreshToken()
+  if (!refreshToken) throw new Error('No refresh token')
+  const { data } = await publicClient.post<{ token: string }>('/admins/refresh', {
+    refreshToken,
+  })
+  localStorage.setItem('adminToken', data.token)
+}
+
+function shouldSkipAuthRefresh(config: InternalAxiosRequestConfig | undefined): boolean {
+  if (!config?.url) return false
+  const path = `${config.baseURL ?? ''}${config.url}`
+  return path.includes('/admins/login') || path.includes('/admins/refresh')
+}
+
+function createUnauthorizedRetryHandler(client: AxiosInstance) {
+  return async (error: AxiosError) => {
+    const original = error.config as InternalAxiosRequestConfig & { _retry?: boolean }
+
+    if (
+      error.response?.status !== 401 ||
+      !original ||
+      original._retry ||
+      shouldSkipAuthRefresh(original)
+    ) {
+      return Promise.reject(error)
+    }
+
+    original._retry = true
+
+    if (!isRefreshing) {
       isRefreshing = true
       try {
-        const refreshToken = getRefreshToken()
-        if (!refreshToken) throw new Error('No refresh token')
-
-        const { data } = await publicClient.post<{ token: string }>('/admins/refresh', {
-          refreshToken,
-        })
-        const newToken = data.token
-        localStorage.setItem('adminToken', newToken)
-
-        /* Retry all queued requests */
-        refreshQueue.forEach((cb) => cb(newToken))
-        refreshQueue = []
-
-        original.headers!['Authorization'] = `Bearer ${newToken}`
-        return authClient(original)
+        await refreshAccessToken()
+        resolveRefreshWaiters()
       } catch {
-        /* Refresh failed — notify the app without a hard reload */
-        refreshQueue = []
+        rejectRefreshWaiters(new Error('Session expired'))
         clearTokens()
         window.dispatchEvent(new CustomEvent('auth:expired'))
         return Promise.reject(error)
       } finally {
         isRefreshing = false
       }
+      return client.request(original)
     }
 
-    return Promise.reject(error)
+    return new Promise((resolve, reject) => {
+      subscribeRefresh((refreshErr) => {
+        if (refreshErr) {
+          reject(refreshErr)
+          return
+        }
+        client.request(original).then(resolve).catch(reject)
+      })
+    })
   }
-)
+}
+
+/**
+ * Use on every axios instance that calls the backend with the admin JWT
+ * (so expired access tokens trigger one shared refresh, then retries).
+ */
+export function attachAdminAuthInterceptors(client: AxiosInstance): void {
+  client.interceptors.request.use((config) => {
+    const token = getToken()
+    if (token) {
+      config.headers = config.headers ?? {}
+      ;(config.headers as Record<string, string>)['Authorization'] = `Bearer ${token}`
+    }
+    return config
+  })
+  client.interceptors.response.use((res) => res, createUnauthorizedRetryHandler(client))
+}
+
+/** Convenience for feature API modules (users, stories, dailyDose, …). */
+export function createAuthenticatedApiClient(baseURL: string): AxiosInstance {
+  const c = axios.create({ baseURL })
+  attachAdminAuthInterceptors(c)
+  return c
+}
+
+/* ─────────────────────────────────────────
+   Authenticated client (/admins/*)
+───────────────────────────────────────── */
+const authClient: AxiosInstance = axios.create({
+  baseURL: BASE,
+  headers: { 'Content-Type': 'application/json' },
+})
+attachAdminAuthInterceptors(authClient)
 
 /* ─────────────────────────────────────────
    Types
@@ -150,6 +200,48 @@ export async function loginAdmin(email: string, password: string): Promise<Login
       admin: Record<string, unknown>
     }>('/admins/login', { email, password })
     return { token: data.token, refreshToken: data.refreshToken, admin: mapAdmin(data.admin) }
+  } catch (err) {
+    throw new Error(errorMessage(err))
+  }
+}
+
+/** Public: request password reset email (always succeeds with generic message if no account). */
+export async function requestAdminPasswordResetEmail(email: string): Promise<string> {
+  try {
+    const { data } = await publicClient.post<{ message: string }>('/admins/forgot-password', {
+      email: email.trim(),
+    })
+    return data.message
+  } catch (err) {
+    throw new Error(errorMessage(err))
+  }
+}
+
+/** Public: complete reset with token from email. */
+export async function resetAdminPasswordWithToken(
+  email: string,
+  token: string,
+  newPassword: string,
+): Promise<string> {
+  try {
+    const { data } = await publicClient.post<{ message: string }>('/admins/reset-password', {
+      email: email.trim(),
+      token: token.trim(),
+      newPassword,
+    })
+    return data.message
+  } catch (err) {
+    throw new Error(errorMessage(err))
+  }
+}
+
+/** Logged-in: send reset link to session email (Account Settings). */
+export async function requestPasswordResetForLoggedInAdmin(): Promise<string> {
+  try {
+    const { data } = await authClient.post<{ message: string }>(
+      '/admins/me/request-password-reset',
+    )
+    return data.message
   } catch (err) {
     throw new Error(errorMessage(err))
   }

@@ -529,13 +529,13 @@ export default function UsersPage() {
                   <StatRow leftLabel="Online Now"       leftValue={isLoadingStats ? '…' : (tab.key === 'all' ? fmtNum(stats?.onlineCount ?? 0) : '—')}
                            rightLabel="Live user rate"  rightValue={cs?.liveRate ?? '—'} />
                   <Divider />
-                  <StatRow leftLabel="Active Account"   leftValue={isLoadingStats ? '…' : (tab.key === 'all' ? fmtNum(stats?.activeCount ?? 0) : '—')}
+                  {/* <StatRow leftLabel="Active Account"   leftValue={isLoadingStats ? '…' : (tab.key === 'all' ? fmtNum(stats?.activeCount ?? 0) : '—')}
                            rightLabel="Active acc. rate" rightValue={cs?.activeRate ?? '—'} />
                   <Divider />
                   <StatRow leftLabel="Inactive Account" leftValue="—" rightLabel="Inactive acc. rate" rightValue={cs?.inactiveRate ?? '—'} />
                   <Divider />
                   <StatRow leftLabel="Reported Account" leftValue="—" rightLabel="Rate" rightValue="—" />
-                  <Divider />
+                  <Divider /> */}
                   <StatRow leftLabel="Deleted"          leftValue={isLoadingStats ? '…' : (cs?.deletedCount ?? '—')} rightLabel="Rate" rightValue="—" />
                   <Divider />
                   <StatRow leftLabel="Female"           leftValue={isLoadingStats ? '…' : (tab.key === 'all' ? fmtNum(stats?.femaleCount ?? 0) : '—')} rightLabel="New users" rightValue="—" />

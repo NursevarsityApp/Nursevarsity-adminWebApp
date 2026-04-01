@@ -1,15 +1,8 @@
-import axios from 'axios'
-import { getToken } from './adminApi'
+import { createAuthenticatedApiClient } from './adminApi'
 
-const BASE = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:3000'
+const BASE = import.meta.env.VITE_API_BASE_URL ?? 'https://api.nursevarsity.com'
 
-const client = axios.create({ baseURL: BASE })
-
-client.interceptors.request.use((config) => {
-  const token = getToken()
-  if (token) config.headers.Authorization = `Bearer ${token}`
-  return config
-})
+const client = createAuthenticatedApiClient(BASE)
 
 function errorMessage(err: unknown): string {
   const e = err as { response?: { data?: { error?: string; message?: string } }; message?: string }

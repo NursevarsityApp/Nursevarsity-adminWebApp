@@ -1,12 +1,17 @@
 import { useState, type FormEvent } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import loginImage from '../assets/images/login.png'
 import logoName from '../assets/svgs/logoName.svg'
 import { useAuth } from '../context/AuthContext'
+import { getDefaultLandingPath } from '../utils/adminPermissions'
 
 export default function LoginPage() {
   const navigate = useNavigate()
+  const location = useLocation()
   const { login } = useAuth()
+  const resetSuccess = Boolean(
+    (location.state as { resetSuccess?: boolean } | null)?.resetSuccess,
+  )
 
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -23,8 +28,8 @@ export default function LoginPage() {
     setIsLoading(true)
     setError(null)
     try {
-      await login(email, password)
-      navigate('/dashboard', { replace: true })
+      const admin = await login(email, password)
+      navigate(getDefaultLandingPath(admin), { replace: true })
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Login failed. Please try again.')
     } finally {
@@ -57,6 +62,13 @@ export default function LoginPage() {
                 <h2 className="text-center text-[12px] font-medium leading-none text-[#220814] md:text-[14px]">
                   Admin Sign In
                 </h2>
+
+                {/* Success after password reset */}
+                {resetSuccess && (
+                  <div className="rounded-[8px] bg-emerald-50 px-4 py-2.5 text-[12px] text-emerald-800">
+                    Password updated. Sign in with your new password.
+                  </div>
+                )}
 
                 {/* Error message */}
                 {error && (
@@ -113,12 +125,12 @@ export default function LoginPage() {
                   </label>
                 </div>
 
-                <button
-                  type="button"
+                <Link
+                  to="/forgot-password"
                   className="block text-left text-[12px] font-normal text-[#613d4e] hover:text-[#220814]"
                 >
-                  Forgot Password?
-                </button>
+                  Forgot password?
+                </Link>
 
                 <button
                   type="submit"

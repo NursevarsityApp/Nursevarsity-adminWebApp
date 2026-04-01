@@ -27,11 +27,16 @@ export default function DailyDosePage() {
   const navigate = useNavigate()
   const {
     getDosesForMonth,
-    getDoseByDate,
     selectedMonth,
     selectedYear,
     setSelectedMonth,
     setSelectedYear,
+    isLoading,
+    loadError,
+    refreshDoses,
+    localTodayDateKey,
+    localTodayDose,
+    localTodayError,
   } = useDailyDose()
 
   const [showNewBoostModal, setShowNewBoostModal] = useState(false)
@@ -39,10 +44,7 @@ export default function DailyDosePage() {
 
   const doses = getDosesForMonth(selectedMonth, selectedYear)
 
-  // Get today's information
   const today = new Date()
-  const todayStr = today.toISOString().split('T')[0]
-  const todayDose = getDoseByDate(todayStr)
   const todayDayName = today.toLocaleDateString('en-US', { weekday: 'long' })
   const todayFormatted = today.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })
 
@@ -90,10 +92,6 @@ export default function DailyDosePage() {
       calendarDays.push(day)
     }
 
-    const todayDate = new Date()
-    const isCurrentMonth = selectedMonth === todayDate.getMonth() && selectedYear === todayDate.getFullYear()
-    const todayDay = isCurrentMonth ? todayDate.getDate() : null
-
     return (
       <div className="rounded-[12px] border border-[#ebe7e9] bg-white p-4">
         <div className="mb-3 flex items-center justify-between">
@@ -131,7 +129,8 @@ export default function DailyDosePage() {
             }
 
             const dose = getDoseForDay(day)
-            const isToday = day === todayDay
+            const cellDateKey = `${selectedYear}-${String(selectedMonth + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`
+            const isToday = cellDateKey === localTodayDateKey
 
             return (
               <button
@@ -198,7 +197,8 @@ export default function DailyDosePage() {
             }
 
             const dose = getDoseForDay(day)
-            // const isPastDay = day < 28 // Simplified check - in real app, compare with current month's last days
+            const cellDateKey = `${selectedYear}-${String(selectedMonth + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`
+            const isTodayCell = cellDateKey === localTodayDateKey
 
             return (
               <button
@@ -211,7 +211,9 @@ export default function DailyDosePage() {
                   dose
                     ? 'border-[#d4cfd1]  hover:border-[#ef62a4]'
                     : 'border-[#ebe7e9] bg-[#fafafa]'
-                } ${!dose ? 'cursor-default' : 'cursor-pointer'}`}
+                } ${!dose ? 'cursor-default' : 'cursor-pointer'} ${
+                  isTodayCell ? 'ring-2 ring-[#ef62a4] ring-offset-1' : ''
+                }`}
               >
                 {dose ? (
                   <>
@@ -245,6 +247,11 @@ export default function DailyDosePage() {
       <div className="flex items-start justify-between">
         <div>
           <h1 className="text-[24px] font-bold text-[#220814]">Daily Dose</h1>
+          <p className="mt-1 max-w-xl text-[12px] text-[#8a7c82]">
+            Doses are stored by calendar date (YYYY-MM-DD). This screen&apos;s &quot;Today&quot; uses your device
+            timezone. The 6:00 UTC job sends each app user their own local &quot;today&quot; dose. One push per user per
+            day.
+          </p>
         </div>
         <div className="flex items-center gap-2">
           <button
@@ -265,53 +272,74 @@ export default function DailyDosePage() {
         </div>
       </div>
 
+      {loadError && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-[8px] border border-red-200 bg-red-50 px-4 py-3 text-[13px] text-red-800">
+          <span>{loadError}</span>
+          <button
+            type="button"
+            onClick={() => void refreshDoses()}
+            className="shrink-0 font-medium text-[#ef62a4] hover:underline"
+          >
+            Retry
+          </button>
+        </div>
+      )}
+
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1fr_280px]">
         {/* Main content */}
         <div className="rounded-[12px] border border-[#ebe7e9] bg-white">
   
   {/* Header */}
-  <p className="mb-6 text-[12px] rounded-t-[12px] font-medium px-4 py-2 text-[#220814] bg-[#FAFAFA]">
-    Today. {todayDayName}, {todayFormatted}
-  </p>
+  <div className="mb-4 rounded-t-[12px] bg-[#FAFAFA] px-4 py-2">
+    <p className="text-[12px] font-medium text-[#220814]">
+      Today · {todayDayName}, {todayFormatted}
+    </p>
+    <p className="mt-0.5 text-[10px] text-[#8a7c82]">
+      Your local date {localTodayDateKey} (device timezone)
+    </p>
+  </div>
 
-  {todayDose ? (
-   <div className="flex flex-col gap-6 px-4 py-6 lg:flex-row lg:items-center lg:gap-8 lg:px-6">
+  {localTodayError && (
+    <p className="border-b border-red-100 bg-red-50/80 px-4 py-2 text-[11px] text-red-700">{localTodayError}</p>
+  )}
 
-      {/* LEFT ARROW */}
-      <button
-        type="button"
-        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] border border-[#e5e1e3] bg-white hover:bg-[#fafafa]"
-      >
-        <span className="text-[#6f6368] text-lg">‹</span>
-      </button>
-
-      {/* Illustration */}
-      <div className="flex h-[120px] w-[120px] shrink-0 items-center justify-center rounded-[16px] bg-[#f8eaf1]">
-        {/* Your SVG Here */}
-        <img src={Book} alt="today" className="w-full h-full" />
+  {localTodayDose === undefined ? (
+    <div className="flex items-center justify-center py-16">
+      <p className="text-[14px] text-[#8a7c82]">Loading today&apos;s dose…</p>
+    </div>
+  ) : localTodayDose ? (
+    <div className="flex flex-col gap-5 px-4 py-6 lg:flex-row lg:items-start lg:gap-8 lg:px-6">
+      <div className="flex h-[120px] w-[120px] shrink-0 items-center justify-center overflow-hidden rounded-[16px] bg-[#f8eaf1]">
+        <img
+          src={localTodayDose.imageUrl || Book}
+          alt=""
+          className="h-full w-full object-cover"
+        />
       </div>
 
-      {/* Text Content (TOP ALIGNED) */}
-      <div className="flex-1 self-start">
-        <p className="text-[14px] leading-[1.7] text-[#2b1b23]">
-          {todayDose.description}
-        </p>
+      <div className="min-w-0 flex-1 space-y-2 self-start">
+        <p className="text-[11px] font-medium uppercase tracking-wide text-[#ef62a4]">Scheduled {localTodayDose.date}</p>
+        <h2 className="text-[18px] font-semibold leading-snug text-[#220814]">{localTodayDose.title}</h2>
+        <p className="text-[14px] leading-[1.7] text-[#2b1b23]">{localTodayDose.description}</p>
+        <button
+          type="button"
+          onClick={() => setEditingDose(localTodayDose)}
+          className="text-[12px] font-medium text-[#ef62a4] hover:underline"
+        >
+          Edit this dose
+        </button>
       </div>
-
-      {/* RIGHT ARROW */}
-      <button
-        type="button"
-        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] border border-[#e5e1e3] bg-white hover:bg-[#fafafa]"
-      >
-        <span className="text-[#6f6368] text-lg">›</span>
-      </button>
-
     </div>
   ) : (
-    <div className="flex items-center justify-center py-16">
-      <p className="text-[14px] text-[#8a7c82]">
-        No dose for today. Create one!
-      </p>
+    <div className="flex flex-col items-center justify-center gap-2 py-16 px-4 text-center">
+      <p className="text-[14px] text-[#8a7c82]">No dose scheduled for your local today ({localTodayDateKey}).</p>
+      <button
+        type="button"
+        onClick={() => setShowNewBoostModal(true)}
+        className="text-[13px] font-medium text-[#ef62a4] hover:underline"
+      >
+        Create a boost
+      </button>
     </div>
   )}
 </div>
@@ -319,7 +347,17 @@ export default function DailyDosePage() {
         {/* Right sidebar - Calendar widget */}
         <div>{renderMiniCalendar()}</div>
       </div>
-      {renderWeeklyGrid()}
+      <div className="relative min-h-[120px]">
+        {isLoading && (
+          <div className="absolute inset-0 z-10 flex items-center justify-center rounded-[12px] bg-white/75">
+            <svg className="h-8 w-8 animate-spin text-[#ef62a4]" viewBox="0 0 24 24" fill="none">
+              <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+              <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z" />
+            </svg>
+          </div>
+        )}
+        {renderWeeklyGrid()}
+      </div>
       <NewBoostModal isOpen={showNewBoostModal} onClose={() => setShowNewBoostModal(false)} />
       <EditBoostModal isOpen={!!editingDose} onClose={() => setEditingDose(null)} dose={editingDose} />
     </div>

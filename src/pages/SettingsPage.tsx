@@ -6,6 +6,7 @@ import {
   updateAdmin,
   uploadAvatar,
   changePassword,
+  requestPasswordResetForLoggedInAdmin,
   saveNotifications,
   type NotificationPrefs,
 } from '../api/adminApi'
@@ -154,6 +155,7 @@ export default function SettingsPage() {
   const [pwShow, setPwShow]       = useState({ current: false, next: false, confirm: false })
   const [pwSaving, setPwSaving]   = useState(false)
   const [pwError, setPwError]     = useState<string | null>(null)
+  const [resetLinkSending, setResetLinkSending] = useState(false)
 
   /* ── permissions ── */
   const [permissions] = useState(source.permissions)
@@ -422,7 +424,7 @@ export default function SettingsPage() {
             <section>
               <h3 className="mb-4 text-[14px] font-semibold text-[#220814]">Login and Security</h3>
 
-              <div className="flex items-center gap-6 text-[13px]">
+              <div className="flex flex-wrap items-center gap-6 text-[13px]">
                 <span className="w-[130px] shrink-0 text-[#8a7c82]">Password:</span>
                 <span className="tracking-widest text-[#220814] select-none">••••••••••••••••</span>
                 <button
@@ -433,6 +435,29 @@ export default function SettingsPage() {
                   {pwOpen ? 'Cancel' : 'Change password'}
                 </button>
               </div>
+
+              <p className="mt-3 max-w-xl text-[11px] leading-relaxed text-[#8a7c82]">
+                Forgot your current password? We can email a secure reset link to{' '}
+                <span className="font-medium text-[#613d4e]">{profile.email}</span>.
+              </p>
+              <button
+                type="button"
+                disabled={resetLinkSending}
+                onClick={async () => {
+                  setResetLinkSending(true)
+                  try {
+                    const msg = await requestPasswordResetForLoggedInAdmin()
+                    showToast(msg)
+                  } catch (e) {
+                    showToast(e instanceof Error ? e.message : 'Could not send reset email', 'error')
+                  } finally {
+                    setResetLinkSending(false)
+                  }
+                }}
+                className="mt-2 text-[12px] font-medium text-[#ef62a4] hover:underline disabled:opacity-50"
+              >
+                {resetLinkSending ? 'Sending…' : 'Email me a reset link'}
+              </button>
 
               {pwOpen && (
                 <div className="mt-4 space-y-3 rounded-[10px] border border-[#ebe7e9] bg-[#fafafa] p-4">

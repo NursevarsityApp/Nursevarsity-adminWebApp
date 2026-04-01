@@ -9,6 +9,7 @@ import {
 import type { Story, CreateStoryData } from '../types/stories'
 import * as api from '../api/storiesApi'
 import type { ApiStory } from '../api/storiesApi'
+import { plainTextExcerpt, stripHtmlToPlainText } from '../utils/stripHtml'
 
 /* ── helpers ── */
 
@@ -40,13 +41,16 @@ function formatDate(isoStr: string): string {
 
 export function mapStory(raw: ApiStory): Story {
   const safeContent = raw.content ?? ''
+  const titlePlain = stripHtmlToPlainText(raw.title ?? '').trim()
+  const excerptSource =
+    raw.excerpt != null && String(raw.excerpt).trim() !== '' ? String(raw.excerpt) : safeContent
   return {
     id: raw.storyId,
     storyId: raw.storyId,
     createdAt: raw.createdAt,
     updatedAt: raw.updatedAt,
-    title: raw.title,
-    excerpt: raw.excerpt || safeContent.substring(0, 200),
+    title: titlePlain || 'Untitled',
+    excerpt: plainTextExcerpt(excerptSource, 200),
     content: safeContent,
     coverImage: raw.coverImage ?? null,
     author: {
@@ -135,7 +139,7 @@ export function StoriesProvider({ children }: PropsWithChildren) {
               ...s,
               title: data.title ?? s.title,
               content: data.content ?? s.content,
-              excerpt: (data.content ?? s.content).substring(0, 200),
+              excerpt: plainTextExcerpt(data.content ?? s.content, 200),
               coverImage: coverImage ?? s.coverImage,
               featured: data.featured ?? s.featured,
               updatedAt: new Date().toISOString(),
