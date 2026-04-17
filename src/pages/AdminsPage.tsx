@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react'
+import { useCallback, useMemo, useRef, useState } from 'react'
 import { useAdmins } from '../context/AdminContext'
 import AddAdminModal from '../components/admin/AddAdminModal'
 import SuspendConfirmModal from '../components/admin/SuspendConfirmModal'
@@ -98,10 +98,34 @@ export default function AdminsPage() {
   }, [])
 
   /* ── derived stats (computed live from real admins) ── */
-  const roleStats = ['General Admin', 'Super Admin', 'Management Admin'].map((role) => {
-    const group = admins.filter((a) => a.role === role)
-    return { role, total: group.length, online: group.filter((a) => a.status === 'Online').length }
-  })
+  const roleStats = useMemo(() => {
+    const roleOrder = ['General Admin', 'Super Admin', 'Management Admin']
+    const byRole = new Map<string, { role: string; total: number; online: number }>()
+
+    // Keep base roles visible even when count is zero.
+    roleOrder.forEach((role) => byRole.set(role, { role, total: 0, online: 0 }))
+
+    admins.forEach((admin) => {
+      const displayRole =
+        admin.role === 'Custom'
+          ? (admin.customRoleName?.trim() || 'Custom')
+          : admin.role
+
+      const current = byRole.get(displayRole) ?? { role: displayRole, total: 0, online: 0 }
+      current.total += 1
+      if (admin.status === 'Online') current.online += 1
+      byRole.set(displayRole, current)
+    })
+
+    return Array.from(byRole.values()).sort((a, b) => {
+      const aIdx = roleOrder.indexOf(a.role)
+      const bIdx = roleOrder.indexOf(b.role)
+      if (aIdx !== -1 && bIdx !== -1) return aIdx - bIdx
+      if (aIdx !== -1) return -1
+      if (bIdx !== -1) return 1
+      return a.role.localeCompare(b.role)
+    })
+  }, [admins])
 
   const filteredAdmins = admins.filter((a) =>
     a.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -189,7 +213,7 @@ export default function AdminsPage() {
         {/* ── Live Stats Cards ── */}
         <div className="flex flex-wrap gap-4">
           {roleStats.map((stat) => (
-            <div key={stat.role} className="w-[250px] rounded-[6px] border border-[#D7D7D7] bg-white px-6 py-3">
+            <div key={stat.role} className="w-full md:w-[280px] rounded-[6px] border border-[#D7D7D7] bg-white px-6 py-3">
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-[12px] text-[#220814]">{stat.role}</p>
@@ -218,11 +242,11 @@ export default function AdminsPage() {
             {!isLoading && <span className="ml-2 text-[13px] font-normal text-[#8a7c82]">({admins.length})</span>}
           </h2>
           <div className="flex gap-2">
-            <button type="button"
+            {/* <button type="button"
               className="flex h-[32px] items-center gap-2 rounded-[8px] bg-[#FFEFF7] px-4 text-[12px] text-[#220814]">
               <img src={filterIcon} alt="filter" className="h-4 w-4"/>
               <span>Filter</span>
-            </button>
+            </button> */}
             <div className="relative">
               <input type="text" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search by name or email"
@@ -341,7 +365,7 @@ export default function AdminsPage() {
 
                       <h3 className="mb-0.5 text-[14px] font-semibold text-[#220814]">{admin.name}</h3>
                       <div className="mb-3 flex items-center gap-2">
-                        <span className="text-[11px] text-[#8a7c82]">{admin.role}</span>
+                        <span className="text-[11px] text-[#8a7c82]">{admin.role === 'Custom' ? admin.customRoleName : admin.role}</span>
                         <span className={`rounded px-1.5 py-0.5 text-[8px] font-medium
                           ${admin.status === 'Online'    ? 'bg-[#0e9348] text-white' :
                             admin.status === 'Suspended' ? 'bg-[#ff2727] text-white' :

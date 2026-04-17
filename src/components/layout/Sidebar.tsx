@@ -50,7 +50,7 @@ const sidebarItems: SidebarItem[] = [
   { label: 'Users', path: '/users', icon: usersIcon, activeIcon: usersActiveIcon, permission: 'users' },
   { label: 'Daily Dose', path: '/daily-dose', icon: dailyDoseIcon, activeIcon: dailyDoseActiveIcon, permission: 'dailyDose' },
   { label: 'Question Bank', path: '/question-bank', icon: questionBankIcon, activeIcon: questionBankActiveIcon, permission: 'questionBank' },
-  { label: 'Study Material', path: '/study-material', icon: studyMaterialIcon, activeIcon: studyMaterialActiveIcon, permission: 'compendium' },
+  { label: 'Study Material', path: '/study-material', icon: studyMaterialIcon, activeIcon: studyMaterialActiveIcon, permission: 'studyMaterial' },
   { label: 'Lounge', path: '/lounge', icon: loungeIcon, activeIcon: loungeActiveIcon, permission: 'lounge' },
   { label: 'Subscriptions', path: '/subscriptions', icon: subscriptionIcon, activeIcon: subscriptionActiveIcon, permission: 'subscriptions' },
   { label: 'Stories & Update', path: '/stories', icon: storiesIcon, activeIcon: storiesActiveIcon, permission: 'storiesUpdate' },

@@ -459,18 +459,30 @@ export default function UsersPage() {
         newUsers: fmtNum(stats.newToday), liveRate: pct(stats.onlineCount, stats.total),
         activeRate: pct(stats.activeCount, stats.total), inactiveRate: pct(stats.inactiveCount, stats.total),
         deletedCount: fmtNum(stats.deletedCount),
+        femaleCount: fmtNum(stats.femaleCount),
+        maleCount: fmtNum(stats.maleCount),
+        preferNotSayCount: fmtNum(stats.preferNotSayCount),
       },
       basic: {
         title: 'Basic Users', totalUsers: fmtNum(stats.basicCount),
         newUsers: '—', liveRate: '—', activeRate: '—', inactiveRate: '—', deletedCount: '—',
+        femaleCount: fmtNum(stats.basicFemaleCount),
+        maleCount: fmtNum(stats.basicMaleCount),
+        preferNotSayCount: fmtNum(stats.basicPreferNotSayCount),
       },
       enhanced: {
         title: 'Enhanced Users', totalUsers: fmtNum(stats.enhancedCount),
         newUsers: '—', liveRate: '—', activeRate: '—', inactiveRate: '—', deletedCount: '—',
+        femaleCount: fmtNum(stats.enhancedFemaleCount),
+        maleCount: fmtNum(stats.enhancedMaleCount),
+        preferNotSayCount: fmtNum(stats.enhancedPreferNotSayCount),
       },
       comprehensive: {
         title: 'Comprehensive', totalUsers: fmtNum(stats.comprehensiveCount),
         newUsers: '—', liveRate: '—', activeRate: '—', inactiveRate: '—', deletedCount: '—',
+        femaleCount: fmtNum(stats.comprehensiveFemaleCount),
+        maleCount: fmtNum(stats.comprehensiveMaleCount),
+        preferNotSayCount: fmtNum(stats.comprehensivePreferNotSayCount),
       },
     }
   }, [stats])
@@ -478,6 +490,7 @@ export default function UsersPage() {
   const currentSegStats = segStats?.[activeSeg] ?? {
     title: 'Users', totalUsers: '—', newUsers: '—', liveRate: '—',
     activeRate: '—', inactiveRate: '—', deletedCount: '—',
+    femaleCount: '—', maleCount: '—', preferNotSayCount: '—',
   }
 
   /* ────────────────────────────────────────────────────────
@@ -536,9 +549,11 @@ export default function UsersPage() {
                   <Divider />
                   <StatRow leftLabel="Reported Account" leftValue="—" rightLabel="Rate" rightValue="—" />
                   <Divider /> */}
-                  <StatRow leftLabel="Deleted"          leftValue={isLoadingStats ? '…' : (cs?.deletedCount ?? '—')} rightLabel="Rate" rightValue="—" />
+                  <StatRow leftLabel="Female"           leftValue={isLoadingStats ? '…' : (cs?.femaleCount ?? '—')} rightLabel="New users" rightValue="—" />
                   <Divider />
-                  <StatRow leftLabel="Female"           leftValue={isLoadingStats ? '…' : (tab.key === 'all' ? fmtNum(stats?.femaleCount ?? 0) : '—')} rightLabel="New users" rightValue="—" />
+                  <StatRow leftLabel="Male"             leftValue={isLoadingStats ? '…' : (cs?.maleCount ?? '—')} rightLabel="New users" rightValue="—" />
+                  <Divider />
+                  <StatRow leftLabel="Prefer not to say" leftValue={isLoadingStats ? '…' : (cs?.preferNotSayCount ?? '—')} rightLabel="New users" rightValue="—" />
                 </article>
               )
             }))}
@@ -552,13 +567,17 @@ export default function UsersPage() {
                 New users +{isLoadingStats ? '…' : fmtNum(stats?.newToday ?? 0)}
               </div>
             </div>
-            <div className="m-3 overflow-x-auto rounded-[20px]">
-              <table className="min-w-[600px] w-full rounded-[20px] border border-[#E3E0E2]">
+            <div className="overflow-x-auto rounded-[20px]">
+              <table className="min-w-[600px] w-full ">
                 <thead className="bg-white">
                   <tr>
-                    <th className="px-6 py-2 text-left text-[12px] font-medium text-[#5B3A47]">Name</th>
-                    <th className="px-6 py-2 text-left text-[12px] font-medium text-[#5B3A47]">Subscription</th>
-                    <th className="px-6 py-2 text-left text-[12px] font-medium text-[#5B3A47]">User type</th>
+                    <th className="px-4 py-2 text-left text-[12px] font-medium text-[#5B3A47]">Name</th>
+                    <th className="px-4 py-2 text-left text-[12px] font-medium text-[#5B3A47]">Subscription</th>
+                    <th className="px-4 py-2 text-left text-[12px] font-medium text-[#5B3A47]">User type</th>
+                    <th className="px-4 py-2 text-left text-[12px] font-medium text-[#5B3A47]">Gender</th>
+                    <th className="px-4 py-2 text-left text-[12px] font-medium text-[#5B3A47]">Location</th>
+                    <th className="px-4 py-2 text-left text-[12px] font-medium text-[#5B3A47]">Educational level</th>
+                    <th className="px-4 py-2 text-left text-[12px] font-medium text-[#5B3A47]">Date</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -566,7 +585,7 @@ export default function UsersPage() {
                     <tr><td colSpan={3} className="py-6 text-center"><div className="flex justify-center"><Spinner /></div></td></tr>
                   ) : users.slice(0, 8).map((u) => (
                     <tr key={u.id} className="border-t border-[#E3E0E2] hover:bg-[#fafafa] cursor-pointer" onClick={() => openProfile(u)}>
-                      <td className="w-1/3 px-3 py-2">
+                      <td className="w-1/4 px-3 py-2">
                         <div className="flex items-center gap-3">
                           <img src={u.imageUrl} alt={u.name} className="h-6 w-6 rounded-full object-cover"
                             onError={(e) => { (e.target as HTMLImageElement).src = `https://ui-avatars.com/api/?name=${encodeURIComponent(u.name)}&size=40&background=ef62a4&color=fff` }} />
@@ -577,6 +596,10 @@ export default function UsersPage() {
                         <span className={`rounded px-2 py-1 text-[10px] font-medium ${OVERVIEW_BADGE[u.subscription]}`}>{u.subscription}</span>
                       </td>
                       <td className="px-3 py-2 text-[12px] text-[#5B3A47]">{u.userType}</td>
+                      <td className="px-3 py-2 text-[12px] text-[#5B3A47]">{u.gender}</td>
+                      <td className="px-3 py-2 text-[12px] text-[#5B3A47]">{u.location}</td>
+                      <td className="px-3 py-2 text-[12px] text-[#5B3A47]">{u.educationLevel}</td>
+                      <td className="px-3 py-2 text-[12px] text-[#5B3A47]">{u.joinedAt}</td>
                     </tr>
                   ))}
                 </tbody>

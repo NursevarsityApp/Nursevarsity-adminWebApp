@@ -17,7 +17,7 @@ export default function AdminProfilePanel({ admin, onClose, onSuspend, onReactiv
     { label: 'Users', key: 'users' },
     { label: 'Daily Dose', key: 'dailyDose' },
     { label: 'Question Bank', key: 'questionBank' },
-    { label: 'Compendium', key: 'compendium' },
+    { label: 'Study Material', key: 'studyMaterial' },
     { label: 'Lounge', key: 'lounge' },
     { label: 'Subscriptions', key: 'subscriptions' },
     { label: 'Stories & Update', key: 'storiesUpdate' },

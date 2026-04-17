@@ -7,7 +7,7 @@ export interface AdminPermissions {
   users: boolean
   dailyDose: boolean
   questionBank: boolean
-  compendium: boolean
+  studyMaterial: boolean
   lounge: boolean
   subscriptions: boolean
   storiesUpdate: boolean

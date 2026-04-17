@@ -244,6 +244,23 @@ export default function DailyDosePage() {
   return (
     <div className="space-y-4">
       {/* Header with buttons */}
+      <div className="flex md:hidden items-right justify-end gap-2">
+          <button
+            type="button"
+            onClick={() => navigate('/daily-dose/preview')}
+            className="flex h-8 items-center gap-2 rounded-[8px] border border-[#8a7c82] bg-white px-4 text-[13px] font-medium text-[#220814] shadow-[0px_1px_4px_0px_rgba(0,0,0,0.1)] hover:bg-[#fafafa]"
+          >
+            Full preview
+          </button>
+          <button
+            type="button"
+            onClick={() => setShowNewBoostModal(true)}
+            className="flex h-8 items-center gap-2 rounded-[8px] bg-linear-to-br from-[#ef62a4] to-[#fc298c] px-4 text-[13px] font-medium text-white shadow-[0px_1px_4px_0px_rgba(0,0,0,0.1)]"
+          >
+            <span>New Boost</span>
+            <span className="text-lg leading-none">+</span>
+          </button>
+        </div>
       <div className="flex items-start justify-between">
         <div>
           <h1 className="text-[24px] font-bold text-[#220814]">Daily Dose</h1>
@@ -253,7 +270,7 @@ export default function DailyDosePage() {
             day.
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="hidden md:flex items-center gap-2">
           <button
             type="button"
             onClick={() => navigate('/daily-dose/preview')}

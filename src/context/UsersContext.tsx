@@ -72,10 +72,20 @@ function mapStats(s: api.ApiUserStats): UserStats {
     deletedCount:   parseInt(s.deleted_count,  10) || 0,
     femaleCount:    parseInt(s.female_count,   10) || 0,
     maleCount:      parseInt(s.male_count,     10) || 0,
+    preferNotSayCount: parseInt(s.prefer_not_say_count, 10) || 0,
     newToday:       parseInt(s.new_today,      10) || 0,
     basicCount:     parseInt(s.basic_count,    10) || 0,
     enhancedCount:  parseInt(s.enhanced_count, 10) || 0,
     comprehensiveCount: parseInt(s.comprehensive_count, 10) || 0,
+    basicFemaleCount: parseInt(s.basic_female_count, 10) || 0,
+    basicMaleCount: parseInt(s.basic_male_count, 10) || 0,
+    basicPreferNotSayCount: parseInt(s.basic_prefer_not_say_count, 10) || 0,
+    enhancedFemaleCount: parseInt(s.enhanced_female_count, 10) || 0,
+    enhancedMaleCount: parseInt(s.enhanced_male_count, 10) || 0,
+    enhancedPreferNotSayCount: parseInt(s.enhanced_prefer_not_say_count, 10) || 0,
+    comprehensiveFemaleCount: parseInt(s.comprehensive_female_count, 10) || 0,
+    comprehensiveMaleCount: parseInt(s.comprehensive_male_count, 10) || 0,
+    comprehensivePreferNotSayCount: parseInt(s.comprehensive_prefer_not_say_count, 10) || 0,
   }
 }
 

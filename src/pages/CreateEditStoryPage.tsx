@@ -252,7 +252,7 @@ export default function CreateEditStoryPage() {
       </div>
 
       {/* ── Left Sidebar – Question Builder ── */}
-      <div className="hidden w-[210px] shrink-0 space-y-4 md:flex md:flex-col">
+      {/* <div className="hidden w-[210px] shrink-0 space-y-4 md:flex md:flex-col">
         <div>
           <h3 className="text-[14px] font-semibold text-[#220814]">Question Builder</h3>
           <p className="text-[11px] text-[#8a7c82]">Click to insert a question block</p>
@@ -284,7 +284,7 @@ export default function CreateEditStoryPage() {
         <p className="text-[10px] text-[#C7C7CC] leading-relaxed">
           Click any block above to insert a template at your cursor position.
         </p>
-      </div>
+      </div> */}
 
       {/* ── Main content area ── */}
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto rounded-[12px] border border-[#ebe7e9] bg-white">

@@ -38,10 +38,20 @@ export interface ApiUserStats {
   deleted_count: string
   female_count: string
   male_count: string
+  prefer_not_say_count: string
   new_today: string
   basic_count: string
   enhanced_count: string
   comprehensive_count: string
+  basic_female_count: string
+  basic_male_count: string
+  basic_prefer_not_say_count: string
+  enhanced_female_count: string
+  enhanced_male_count: string
+  enhanced_prefer_not_say_count: string
+  comprehensive_female_count: string
+  comprehensive_male_count: string
+  comprehensive_prefer_not_say_count: string
 }
 
 export interface UsersListResponse {

@@ -32,10 +32,20 @@ export interface UserStats {
   deletedCount: number
   femaleCount: number
   maleCount: number
+  preferNotSayCount: number
   newToday: number
   basicCount: number
   enhancedCount: number
   comprehensiveCount: number
+  basicFemaleCount: number
+  basicMaleCount: number
+  basicPreferNotSayCount: number
+  enhancedFemaleCount: number
+  enhancedMaleCount: number
+  enhancedPreferNotSayCount: number
+  comprehensiveFemaleCount: number
+  comprehensiveMaleCount: number
+  comprehensivePreferNotSayCount: number
 }
 
 export interface SegmentStats {
@@ -46,6 +56,9 @@ export interface SegmentStats {
   activeRate: string
   inactiveRate: string
   deletedCount: string
+  femaleCount: string
+  maleCount: string
+  preferNotSayCount: string
 }
 
 export interface SubscriptionHistoryItem {
