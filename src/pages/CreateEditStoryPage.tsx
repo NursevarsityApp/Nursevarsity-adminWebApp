@@ -3,32 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { useStories } from '../context/StoriesContext'
 import * as storiesApi from '../api/storiesApi'
 import { mapStory } from '../context/StoriesContext'
-import type { QuestionBuilderItem } from '../types/stories'
 
-/* ─────────────────────────────────────────
-   Question builder templates
-───────────────────────────────────────── */
-const QUESTION_TEMPLATES: Record<string, string> = {
-  text: `\n\n📝 [Question Text]\n[Write your question here]\n\nAnswer: [Write the answer here]\n`,
-  'multiple-choice': `\n\n❓ Multiple Choice Question:\n[Write your question here]\n\nA) [Option A]\nB) [Option B]\nC) [Option C]\nD) [Option D]\n\nCorrect Answer: [A / B / C / D]\nExplanation: [Optional explanation]\n`,
-  'drag-drop': `\n\n🔄 Drag and Drop:\n[Write the instruction here]\n\nItems to arrange:\n- [Item 1]\n- [Item 2]\n- [Item 3]\n- [Item 4]\n\nCorrect Order:\n1. [First]\n2. [Second]\n3. [Third]\n4. [Fourth]\n`,
-  pictorial: `\n\n🖼️ Pictorial Question:\n[Write your question here]\n\nImage: [Insert image URL here]\n\nA) [Option A]\nB) [Option B]\nC) [Option C]\nD) [Option D]\n\nCorrect Answer: [A / B / C / D]\n`,
-  'matrix-grid': `\n\n📊 Matrix Grid Question:\n[Write your question here]\n\n| Statement | True | False | Not Given |\n|-----------|------|-------|----------|\n| [Row 1]   |  ☐   |   ☐   |     ☐    |\n| [Row 2]   |  ☐   |   ☐   |     ☐    |\n| [Row 3]   |  ☐   |   ☐   |     ☐    |\n`,
-  'enhanced-hotspot': `\n\n🎯 Enhanced Hotspot:\n[Write your question here]\n\nImage: [Insert image URL here]\n\nHotspot Areas:\n- Area 1: [X:__, Y:__] → [Description of correct area]\n- Area 2: [X:__, Y:__] → [Description]\n\nInstruction: Click on the correct area in the image.\n`,
-  'close-dropdown': `\n\n📋 Fill in the Blank (Dropdown):\n[Beginning of sentence] ________ [rest of sentence].\n\nDropdown options: [Option 1] | [Option 2] | [Option 3]\nCorrect option: [Correct]\n`,
-  'ordered-response': `\n\n📑 Ordered Response:\n[Write the ordering question here]\n\nArrange in correct order:\n- [Step A]\n- [Step B]\n- [Step C]\n- [Step D]\n\nCorrect sequence: A → C → B → D\n`,
-}
-
-const questionTypes: QuestionBuilderItem[] = [
-  { id: 'text', label: 'Text (Question)', description: 'Simple Q&A block', icon: 'T' },
-  { id: 'multiple-choice', label: 'Multiple choice', description: 'A / B / C / D answer', icon: '☰' },
-  { id: 'drag-drop', label: 'Drag and Drop', description: 'Ordering items', icon: '⊞' },
-  { id: 'pictorial', label: 'Pictorial', description: 'Image-based question', icon: '🖼️' },
-  { id: 'matrix-grid', label: 'Matrix Grid', description: 'True / False table', icon: '⊞' },
-  { id: 'enhanced-hotspot', label: 'Enhanced Hotspot', description: 'Click on image', icon: '⊕' },
-  { id: 'close-dropdown', label: 'Close Dropdown', description: 'Fill in the blank', icon: '⊙' },
-  { id: 'ordered-response', label: 'Ordered Response', description: 'Sequence ordering', icon: '☰' },
-]
 
 /* ── Toolbar button definitions ── */
 interface ToolbarBtn {
@@ -56,10 +31,6 @@ const TOOLBAR_BUTTONS: ToolbarBtn[] = [
 type ToastType = 'success' | 'error'
 interface ToastMsg { id: number; type: ToastType; text: string }
 
-/* ── Escape plain text for safe HTML insertion ── */
-function escapeHtml(s: string) {
-  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-}
 
 export default function CreateEditStoryPage() {
   const navigate  = useNavigate()
@@ -143,20 +114,6 @@ export default function CreateEditStoryPage() {
     setContent(editorRef.current?.innerHTML ?? '')
   }, [])
 
-  /* ── Insert question template as HTML at cursor ── */
-  const insertTemplate = useCallback((type: string) => {
-    const template = QUESTION_TEMPLATES[type]
-    if (!template || !editorRef.current) return
-
-    editorRef.current.focus()
-    const html = template
-      .split('\n')
-      .map((line) => (line ? `<div>${escapeHtml(line)}</div>` : '<div><br></div>'))
-      .join('')
-    // eslint-disable-next-line @typescript-eslint/no-deprecated
-    document.execCommand('insertHTML', false, html)
-    setContent(editorRef.current.innerHTML)
-  }, [])
 
   /* ── Image selection ── */
   const handleImageSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -250,41 +207,6 @@ export default function CreateEditStoryPage() {
           </div>
         ))}
       </div>
-
-      {/* ── Left Sidebar – Question Builder ── */}
-      {/* <div className="hidden w-[210px] shrink-0 space-y-4 md:flex md:flex-col">
-        <div>
-          <h3 className="text-[14px] font-semibold text-[#220814]">Question Builder</h3>
-          <p className="text-[11px] text-[#8a7c82]">Click to insert a question block</p>
-        </div>
-
-        <div className="flex-1 space-y-1.5 overflow-y-auto">
-          {questionTypes.map((type) => (
-            <button
-              key={type.id}
-              type="button"
-              title={`Insert ${type.label} block`}
-              onClick={() => insertTemplate(type.id)}
-              className="flex w-full cursor-pointer items-center gap-3 rounded-[8px] border border-[#ebe7e9] bg-white p-2.5 text-left transition-colors hover:border-[#ef62a4] hover:bg-[#fff8fc] active:scale-[0.98]"
-            >
-              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[6px] border border-[#ebe7e9] text-[14px]">
-                {type.icon}
-              </div>
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-[11px] font-medium text-[#220814]">{type.label}</p>
-                <p className="truncate text-[9px] text-[#8a7c82]">{type.description}</p>
-              </div>
-              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16" fill="none" className="shrink-0 text-[#999]">
-                <path d="M6 3.5h4M6 8h4M6 12.5h4M4 3.5h.01M4 8h.01M4 12.5h.01" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
-              </svg>
-            </button>
-          ))}
-        </div>
-
-        <p className="text-[10px] text-[#C7C7CC] leading-relaxed">
-          Click any block above to insert a template at your cursor position.
-        </p>
-      </div> */}
 
       {/* ── Main content area ── */}
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto rounded-[12px] border border-[#ebe7e9] bg-white">

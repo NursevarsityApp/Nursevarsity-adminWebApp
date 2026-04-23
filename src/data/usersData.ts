@@ -14,6 +14,9 @@ export const userSegmentStats: Record<UserSegment, SegmentStats> = {
     activeRate: '80%',
     inactiveRate: '80%',
     deletedCount: '3656',
+    femaleCount: '0',
+    maleCount: '0',
+    preferNotSayCount: '0',
   },
   basic: {
     title: 'Basic Users',
@@ -23,6 +26,9 @@ export const userSegmentStats: Record<UserSegment, SegmentStats> = {
     activeRate: '80%',
     inactiveRate: '80%',
     deletedCount: '2',
+    femaleCount: '0',
+    maleCount: '0',
+    preferNotSayCount: '0',
   },
   enhanced: {
     title: 'Enhance Users',
@@ -32,6 +38,9 @@ export const userSegmentStats: Record<UserSegment, SegmentStats> = {
     activeRate: '80%',
     inactiveRate: '80%',
     deletedCount: '2',
+    femaleCount: '0',
+    maleCount: '0',
+    preferNotSayCount: '0',
   },
   comprehensive: {
     title: 'Comprehensive Users',
@@ -41,6 +50,9 @@ export const userSegmentStats: Record<UserSegment, SegmentStats> = {
     activeRate: '80%',
     inactiveRate: '80%',
     deletedCount: '3656',
+    femaleCount: '0',
+    maleCount: '0',
+    preferNotSayCount: '0',
   },
 }
 
